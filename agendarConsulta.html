@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Next Care - Agendar Consulta</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="toast.css">
+  <link href="https://cdn.jsdelivr.net/npm/toastify-js@1.12.0/src/toastify.min.css" rel="stylesheet">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="NextCare.png" alt="NextCare" class="brand-img" />
+        <span class="brand-text">NextCare</span>
+      </div>
+      <nav class="menu">
+        <a href="dashboard.html" class="menu-item active"><i class="bi bi-speedometer2"></i><span>Painel</span></a>
+        <a href="consultas.html" class="menu-item"><i class="bi bi-calendar-check"></i><span>Consultas</span></a>
+        <a href="calendario.html" class="menu-item"><i class="bi bi-calendar4-week"></i><span>Calendário</span></a>
+        <a href="aluno.html" class="menu-item"><i class="bi bi-people"></i><span>Alunos</span></a>
+        <a href="atestado.html" class="menu-item"><i class="bi bi-file-earmark-medical"></i><span>Atestados</span></a>
+        <a href="profissionais.html" class="menu-item"><i class="bi bi-person-badge"></i><span>Profissionais</span></a>
+        <a href="busca.html" class="menu-item"><i class="bi bi-search"></i><span>Busca Global</span></a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-mini">
+          <strong>Administrador</strong><br/>
+          <small>admin@nextcare</small>
+        </div>
+        <button class="logout" onclick="location.href='index.html'"><i class="bi bi-box-arrow-left"></i></button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="main-header">
+        <div>
+          <h1>Agendar Consulta</h1>
+          <p class="subtitle">Preencha os dados para agendar</p>
+        </div>
+      </header>
+
+      <section style="max-width:900px;">
+        <div class="quick-actions" style="padding:16px;">
+          <form id="formConsulta">
+            <div style="display:flex; gap:12px; flex-wrap:wrap;">
+              <div style="flex:1; min-width:220px;">
+                <label>Aluno *</label>
+                <select id="alunoSelect" required style="width:100%; padding:10px; border-radius:8px; border:1px solid #e8efec;">
+                  <option value="">Selecione o aluno</option>
+                </select>
+              </div>
+
+              <div style="flex:1; min-width:220px;">
+                <label>Profissional *</label>
+                <select id="profissionalSelect" required style="width:100%; padding:10px; border-radius:8px; border:1px solid #e8efec;">
+                  <option value="">Selecione o profissional</option>
+                </select>
+              </div>
+
+              <div style="min-width:160px;">
+                <label>Data *</label>
+                <input id="dataConsulta" type="date" required style="width:100%; padding:10px; border-radius:8px; border:1px solid #e8efec;" />
+              </div>
+
+              <div style="min-width:140px;">
+                <label>Hora *</label>
+                <input id="horaSelect" type="time" required style="width:100%; padding:10px; border-radius:8px; border:1px solid #e8efec;" />
+              </div>
+            </div>
+
+            <div style="margin-top:12px;">
+              <label>Motivo *</label>
+              <textarea id="motivo" rows="3" required style="width:100%; padding:10px; border-radius:8px; border:1px solid #e8efec;"></textarea>
+            </div>
+
+            <div style="margin-top:12px;">
+              <label>Observações</label>
+              <textarea id="observacoes" rows="2" style="width:100%; padding:10px; border-radius:8px; border:1px solid #e8efec;"></textarea>
+            </div>
+
+            <div style="margin-top:14px; display:flex; gap:10px;">
+              <button id="btnAgendar" type="button" class="action-btn" style="width:160px;"><i class="bi bi-calendar-plus"></i> Agendar</button>
+              <a href="consultas.html" class="action-btn" style="background:#888; width:120px; justify-content:center;">Voltar</a>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <footer class="main-footer">
+        <small>NextCare · Sistema de Enfermaria Escolar</small>
+      </footer>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/toastify-js@1.12.0/src/toastify.min.js"></script>
+
+  <script>
+    function parseData(key){ try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } }
+
+    function popularSelects(){
+      const alunos = parseData('alunos');
+      const profs = parseData('profissionais') || [];
+      const alunoSelect = document.getElementById('alunoSelect');
+      const profSelect = document.getElementById('profissionalSelect');
+
+      alunoSelect.innerHTML = '<option value="">Selecione o aluno</option>';
+      profSelect.innerHTML = '<option value="">Selecione o profissional</option>';
+
+      if(!alunos.length){
+        ['Carla Oliveira','João Santos','Ana Silva']
+          .forEach(n => alunoSelect.insertAdjacentHTML('beforeend', `<option>${n}</option>`));
+      } else {
+        alunos.forEach(a => alunoSelect.insertAdjacentHTML('beforeend', `<option>${a.nome || a}</option>`));
+      }
+
+      if(!profs.length){
+        ['Dra. Fernanda Costa','Dr. Roberto Lima']
+          .forEach(n => profSelect.insertAdjacentHTML('beforeend', `<option>${n}</option>`));
+      } else {
+        profs.forEach(p => profSelect.insertAdjacentHTML('beforeend', `<option>${p.nome || p}</option>`));
+      }
+    }
+
+    /* --- FUNÇÃO NOVA PARA CONFLITO --- */
+    function hhmmParaMinutos(hhmm){
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 30 + m;
+    }
+
+    function adicionar1h(hora){
+      const total = hhmmParaMinutos(hora) + 30;
+      const h = String(Math.floor(total / 30)).padStart(2,'0');
+      const m = String(total % 30).padStart(2,'0');
+      return `${h}:${m}`;
+    }
+
+    function haConflito(profissional, data, horaInicio){
+      const consultas = parseData('consultas');
+
+      const inicioNovo = hhmmParaMinutos(horaInicio);
+      const fimNovo = hhmmParaMinutos(adicionar1h(horaInicio));
+
+      return consultas.some(c => {
+        if(c.profissional !== profissional) return false;
+        if(c.data !== data) return false;
+
+        const ini = hhmmParaMinutos(c.hora);
+        const fim = hhmmParaMinutos(adicionar1h(c.hora));
+
+        return !(fim <= inicioNovo || ini >= fimNovo);
+      });
+    }
+
+    /* -------------------------------- */
+
+    function salvarConsulta(consulta){
+      const key = 'consultas';
+      const arr = parseData(key);
+      arr.push(consulta);
+      localStorage.setItem(key, JSON.stringify(arr));
+
+      Toastify({ text: "Consulta agendada!", duration: 2200, backgroundColor: "#106b00", close:true }).showToast();
+
+      setTimeout(()=> location.href = 'consultas.html', 700);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+
+      popularSelects();
+
+      document.getElementById('btnAgendar').addEventListener('click', () => {
+
+        const aluno = document.getElementById('alunoSelect').value;
+        const profissional = document.getElementById('profissionalSelect').value;
+        const dataIso = document.getElementById('dataConsulta').value;
+        const hora = document.getElementById('horaSelect').value;
+        const motivo = document.getElementById('motivo').value.trim();
+        const observacoes = document.getElementById('observacoes').value.trim();
+
+        if(!aluno || !profissional || !dataIso || !hora || !motivo){
+          alert('Preencha todos os campos obrigatórios.');
+          return;
+        }
+
+        // data para dd/mm/yyyy
+        const d = new Date(dataIso + 'T00:00');
+        const dataPt = d.toLocaleDateString('pt-BR');
+
+        /* --- VERIFICAÇÃO DE CONFLITO --- */
+        if(haConflito(profissional, dataPt, hora)){
+          Toastify({
+            text: "⚠️ Já existe uma consulta para este profissional neste horário.",
+            backgroundColor: "#c70000",
+            duration: 3500,
+            close: true
+          }).showToast();
+          return;
+        }
+
+        /* -------------------------------- */
+
+        const consulta = {
+          id: Date.now(),
+          aluno,
+          profissional,
+          data: dataPt,
+          hora,
+          motivo,
+          observacoes,
+          status: 'Agendada'
+        };
+
+        salvarConsulta(consulta);
+      });
+    });
+  </script>
+
+  <script src="toast.js"></script>
+</body>
+</html>

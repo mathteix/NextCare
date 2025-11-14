@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Next Care - Painel</title>
+
+  <!-- Ícones (Bootstrap Icons) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+  <!-- Estilo do Dashboard (substitua/importe no seu projeto) -->
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="toast.css">
+
+
+</head>
+<body>
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="NextCare.png" alt="NextCare" class="brand-img" />
+        <span class="brand-text">NextCare</span>
+      </div>
+
+      <nav class="menu">
+        <a href="dashboard.html" class="menu-item active"><i class="bi bi-speedometer2"></i><span>Painel</span></a>
+        <a href="consultas.html" class="menu-item"><i class="bi bi-calendar-check"></i><span>Consultas</span></a>
+        <a href="calendario.html" class="menu-item"><i class="bi bi-calendar4-week"></i><span>Calendário</span></a>
+        <a href="aluno.html" class="menu-item"><i class="bi bi-people"></i><span>Alunos</span></a>
+        <a href="atestado.html" class="menu-item"><i class="bi bi-file-earmark-medical"></i><span>Atestados</span></a>
+        <a href="profissionais.html" class="menu-item"><i class="bi bi-person-badge"></i><span>Profissionais</span></a>
+        <a href="busca.html" class="menu-item"><i class="bi bi-search"></i><span>Busca Global</span></a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-mini">
+          <strong>Administrador</strong><br/>
+          <small>admin@nextcare</small>
+        </div>
+        <button class="logout" onclick="location.href='index.html'"><i class="bi bi-box-arrow-left"></i></button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+      <header class="main-header">
+        <div>
+          <h1>Painel Principal</h1>
+          <p class="subtitle">Visão geral das atividades da enfermaria escolar</p>
+        </div>
+        <div class="header-actions">
+          <!-- pequenos shortcuts (opcional) -->
+        </div>
+      </header>
+
+      <!-- ESTATÍSTICAS -->
+      <section class="stats">
+        <div class="stat-card">
+          <div class="stat-icon"><i class="bi bi-calendar-check"></i></div>
+          <div class="stat-body">
+            <h3>Consultas Hoje</h3>
+            <p class="stat-number" id="card-consultas-hoje">0</p>
+            <small id="card-consultas-hoje-sub">0 realizadas, 0 agendadas</small>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon"><i class="bi bi-people"></i></div>
+          <div class="stat-body">
+            <h3>Total de Alunos</h3>
+            <p class="stat-number" id="card-alunos">0</p>
+            <small>Cadastrados no sistema</small>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon"><i class="bi bi-file-earmark-medical"></i></div>
+          <div class="stat-body">
+            <h3>Atestados Emitidos</h3>
+            <p class="stat-number" id="card-atestados">0</p>
+            <small>Este mês</small>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon"><i class="bi bi-clock-history"></i></div>
+          <div class="stat-body">
+            <h3>Próximas Consultas</h3>
+            <p class="stat-number" id="card-proximas">0</p>
+            <small>Agendadas</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="actions-and-list">
+        <!-- AÇÕES RÁPIDAS (botões) -->
+        <aside class="quick-actions">
+          <h2><i class="bi bi-lightning-charge"></i> Ações Rápidas</h2>
+
+          <a class="action-btn" href="consultas.html"><i class="bi bi-calendar-plus"></i> Nova Consulta</a>
+          <a class="action-btn" href="atestado.html"><i class="bi bi-file-earmark-plus"></i> Emitir Atestado</a>
+          <a class="action-btn" href="aluno.html"><i class="bi bi-search"></i> Buscar Aluno</a>
+
+        </aside>
+
+        <!-- CONSULTAS RECENTES (tabela) -->
+        <section class="recent-consultations">
+          <h2>Consultas Recentes</h2>
+
+          <div class="table-wrap">
+            <table class="table" id="tabela-consultas-dashboard">
+              <thead>
+                <tr>
+                  <th>Data/Hora</th>
+                  <th>Aluno</th>
+                  <th>Profissional</th>
+                  <th>Motivo</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="listaConsultasDashboard">
+                <tr><td colspan="5">Nenhuma consulta registrada</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+        </section>
+      </section>
+
+      <footer class="main-footer">
+        <small>NextCare · Sistema de Enfermaria Escolar</small>
+      </footer>
+    </main>
+  </div>
+
+  <!-- SCRIPT: sincronização localStorage e renderização -->
+  <script>
+    // =========================
+    // UTILS
+    // =========================
+    function parseData(key) {
+      try { return JSON.parse(localStorage.getItem(key) || '[]'); }
+      catch (e) { return []; }
+    }
+
+    function formatDatePt(dateStr) {
+      // aceita dd/mm/yyyy ou yyyy-mm-dd
+      if (!dateStr) return '';
+      if (dateStr.indexOf('/') > -1) return dateStr;
+      try {
+        const d = new Date(dateStr);
+        return d.toLocaleDateString('pt-BR');
+      } catch { return dateStr; }
+    }
+
+    // =========================
+    // RENDER CARDS
+    // =========================
+    function updateCards() {
+      const consultas = parseData('consultas');
+      const alunos = parseData('alunos');
+      const atestados = parseData('atestados');
+
+      const hoje = new Date();
+      const hojeStr = hoje.toLocaleDateString('pt-BR');
+
+      const consultasHoje = consultas.filter(c => c.data === hojeStr);
+      const realizadas = consultasHoje.filter(c => c.status && c.status.toLowerCase().includes('realizada')).length;
+      const agendadas = consultasHoje.filter(c => !c.status || c.status.toLowerCase().includes('agendada')).length;
+
+      // proximas consultas (data >= hoje)
+      const proximas = consultas.filter(c => {
+        try {
+          const parts = c.data.split('/');
+          if (parts.length === 3) {
+            const d = new Date(parts[2], parts[1]-1, parts[0]);
+            return d >= new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+          }
+          // fallback
+          const d2 = new Date(c.data);
+          return d2 >= new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+        } catch (e) { return false; }
+      }).length;
+
+      document.getElementById('card-consultas-hoje').textContent = consultasHoje.length || 0;
+      document.getElementById('card-consultas-hoje-sub').textContent = `${realizadas} realizadas, ${agendadas} agendadas`;
+      document.getElementById('card-alunos').textContent = (alunos.length || 0);
+      document.getElementById('card-atestados').textContent = (atestados.length || 0);
+      document.getElementById('card-proximas').textContent = (proximas || 0);
+    }
+
+    // =========================
+    // RENDER TABELA DE CONSULTAS
+    // =========================
+    function renderConsultasTable() {
+      const tbody = document.getElementById('listaConsultasDashboard');
+      const consultas = parseData('consultas') || [];
+      tbody.innerHTML = '';
+
+      if (!consultas.length) {
+        tbody.innerHTML = '<tr><td colspan="5">Nenhuma consulta registrada</td></tr>';
+        return;
+      }
+
+      // mostrar últimas 8 consultas (mais recentes no topo)
+      const ultimas = consultas.slice(0).reverse().slice(0, 8);
+      ultimas.forEach(c => {
+        const tr = document.createElement('tr');
+        const hora = c.hora ? `<br><small>${c.hora}</small>` : '';
+        const statusClass = c.status && c.status.toLowerCase().includes('realizada') ? 'status verde' : 'status amarelo';
+
+        tr.innerHTML = `
+          <td>${c.data || ''}${hora}</td>
+          <td>${c.aluno || '-'}</td>
+          <td>${c.profissional || '-'}</td>
+          <td>${c.motivo || '-'}</td>
+          <td><span class="${statusClass}">${c.status || 'Agendada'}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // =========================
+    // INICIALIZAÇÃO
+    // =========================
+    document.addEventListener('DOMContentLoaded', () => {
+      updateCards();
+      renderConsultasTable();
+    });
+
+    // atualiza se localStorage for alterado em outra aba
+    window.addEventListener('storage', (e) => {
+      if (['consultas','alunos','atestados'].includes(e.key)) {
+        updateCards();
+        renderConsultasTable();
+      }
+    });
+
+    // tornar a tabela inteira clicável para ir para a lista de consultas
+    document.addEventListener('click', (ev) => {
+      const alvo = ev.target;
+      if (alvo.closest('.recent-consultations')) {
+        // se clicar dentro da seção de consultas recentes, vai pra página completa
+        // exceto se clicar num botão/ link
+        const tag = alvo.tagName.toLowerCase();
+        if (tag !== 'a' && tag !== 'button' && !alvo.closest('a')) {
+          location.href = 'consultas.html';
+        }
+      }
+    });
+     document.addEventListener('DOMContentLoaded', function(){
+    try {
+      const nome = localStorage.getItem('currentUserName');
+      if (nome) {
+        showToast('Bem-vindo(a), ' + nome + '!', 'success', 3000);
+        localStorage.removeItem('currentUserName');
+      }
+    } catch(e){}
+  });
+
+  </script>
+  <script src="toast.js"></script>
+</body>
+</html>
+
+

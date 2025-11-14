@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Next Care - Calendário</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <div class="app">
+    <!-- sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="NextCare.png" alt="NextCare" class="brand-img" />
+        <span class="brand-text">NextCare</span>
+      </div>
+      <nav class="menu">
+        <a href="dashboard.html" class="menu-item"><i class="bi bi-speedometer2"></i><span>Painel</span></a>
+        <a href="consultas.html" class="menu-item"><i class="bi bi-calendar-check"></i><span>Consultas</span></a>
+        <a href="calendario.html" class="menu-item active"><i class="bi bi-calendar4-week"></i><span>Calendário</span></a>
+        <a href="aluno.html" class="menu-item"><i class="bi bi-people"></i><span>Alunos</span></a>
+        <a href="atestado.html" class="menu-item"><i class="bi bi-file-earmark-medical"></i><span>Atestados</span></a>
+        <a href="profissionais.html" class="menu-item"><i class="bi bi-person-badge"></i><span>Profissionais</span></a>
+        <a href="busca.html" class="menu-item"><i class="bi bi-search"></i><span>Busca Global</span></a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-mini">
+          <strong>Administrador</strong><br/>
+          <small>admin@nextcare</small>
+        </div>
+        <button class="logout" onclick="location.href='index.html'"><i class="bi bi-box-arrow-left"></i></button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="main-header">
+        <div>
+          <h1>Calendário de Consultas</h1>
+          <p class="subtitle">Visualize todas as consultas agendadas por data</p>
+        </div>
+      </header>
+
+      <section style="padding:12px; max-width:900px;">
+        <div class="calendar-controls" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <button id="prevMonth" class="action-btn"><i class="bi bi-chevron-left"></i> Mês anterior</button>
+          <h2 id="monthYear"></h2>
+          <button id="nextMonth" class="action-btn">Próximo mês <i class="bi bi-chevron-right"></i></button>
+        </div>
+
+        <table class="calendar-table" style="width:100%; border-collapse:collapse;">
+          <thead>
+            <tr>
+              <th>Dom</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th>
+            </tr>
+          </thead>
+          <tbody id="calendarBody">
+            <!-- dias preenchidos via JS -->
+          </tbody>
+        </table>
+      </section>
+
+      <footer class="main-footer">
+        <small>NextCare · Sistema de Enfermaria Escolar</small>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const calendarBody = document.getElementById('calendarBody');
+    const monthYear = document.getElementById('monthYear');
+    const prevBtn = document.getElementById('prevMonth');
+    const nextBtn = document.getElementById('nextMonth');
+
+    let currentDate = new Date();
+
+    function parseData(key){ try { return JSON.parse(localStorage.getItem(key)||'[]'); } catch { return []; } }
+
+    function renderCalendar(date){
+      const year = date.getFullYear();
+      const month = date.getMonth();
+      monthYear.textContent = date.toLocaleString('pt-BR', { month:'long', year:'numeric' });
+
+      const firstDay = new Date(year, month, 1).getDay(); // dia da semana do primeiro dia
+      const daysInMonth = new Date(year, month+1,0).getDate();
+      const consultas = parseData('consultas');
+
+      let html = '';
+      let day = 1;
+      for(let i=0; i<6; i++){ // até 6 linhas
+        html += '<tr>';
+        for(let j=0;j<7;j++){
+          if(i===0 && j<firstDay){ html += '<td></td>'; continue; }
+          if(day > daysInMonth){ html += '<td></td>'; continue; }
+
+          // verifica se há consulta nesse dia
+          const dayStr = String(day).padStart(2,'0') + '/' + String(month+1).padStart(2,'0') + '/' + year;
+          const diaConsultas = consultas.filter(c => c.data === dayStr);
+
+          let cellHtml = `<div class="day-number">${day}</div>`;
+          if(diaConsultas.length){
+            cellHtml += '<ul class="consultas-dia" style="padding-left:12px; margin-top:4px; font-size:0.85em;">';
+            diaConsultas.forEach(c=>{
+              const statusClass = c.status && c.status.toLowerCase().includes('realizada') ? 'status verde' : 'status amarelo';
+              cellHtml += `<li><span class="${statusClass}">${c.aluno} - ${c.hora || ''}</span></li>`;
+            });
+            cellHtml += '</ul>';
+          }
+
+          html += `<td style="border:1px solid #e8efec; vertical-align:top; padding:6px; min-height:60px;">${cellHtml}</td>`;
+          day++;
+        }
+        html += '</tr>';
+      }
+      calendarBody.innerHTML = html;
+    }
+
+    prevBtn.addEventListener('click', ()=>{ currentDate.setMonth(currentDate.getMonth()-1); renderCalendar(currentDate); });
+    nextBtn.addEventListener('click', ()=>{ currentDate.setMonth(currentDate.getMonth()+1); renderCalendar(currentDate); });
+
+    // inicializa
+    renderCalendar(currentDate);
+  </script>
+</body>
+</html>
